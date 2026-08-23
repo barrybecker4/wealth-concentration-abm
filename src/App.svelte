@@ -2,6 +2,7 @@
   import { defaultParams, runMonteCarlo, runSensitivitySweep, type SimParams, type AggregatedResult, type SweepPoint } from './lib/sim'
   import BandChart from './lib/components/BandChart.svelte'
   import SweepChart from './lib/components/SweepChart.svelte'
+  import Tip from './lib/components/Tip.svelte'
 
   let params: SimParams = defaultParams()
   let result: AggregatedResult | null = null
@@ -87,16 +88,19 @@
           <h2>Core sliders</h2>
           <label>
             Mechanism: <span class="val">{mechanismLabel(params.mechanismBlend)}</span>
+            <Tip text="Blend between trading mechanisms. Yard-sale: pairwise wagers that tend toward monopoly even with fair odds. Buy-and-hold: one-way accumulation via preferential attachment. Higher values concentrate wealth through rich buyers acquiring more often." />
             <input type="range" min="0" max="1" step="0.01" bind:value={params.mechanismBlend} on:change={run} />
             <div class="rangecaps"><span>Yard-sale</span><span>Buy-and-hold</span></div>
           </label>
           <label>
             Monetary regime: <span class="val">{regimeLabel(params.monetaryRegime)}</span>
+            <Tip text="Blend between monetary regimes. Fiat strengthens Cantillon money injection and credit leverage (both raise inequality). Bitcoin fades issuance to zero and shrinks leverage toward its floor. Try ~0.3–0.6 for a hybrid economy rather than either extreme." />
             <input type="range" min="0" max="1" step="0.01" bind:value={params.monetaryRegime} on:change={run} />
             <div class="rangecaps"><span>Fiat only</span><span>Bitcoin only</span></div>
           </label>
           <label>
             AI-driven inequality (automation returns to top decile): <span class="val">{(params.aiInequalityRate * 100).toFixed(1)}%/yr</span>
+            <Tip text="Annual return injected only to the top wealth decile (automation/capital returns). Orthogonal to the monetary regime — raises Gini and top-1% share regardless of fiat vs bitcoin." />
             <input type="range" min="0" max="0.15" step="0.005" bind:value={params.aiInequalityRate} on:change={run} />
           </label>
         </section>
@@ -105,18 +109,22 @@
           <h2>Population &amp; time</h2>
           <label>
             Agents: <span class="val">{params.numAgents}</span>
+            <Tip text="Starting population size. More agents smooths noise and slows monopoly in absolute counts, but concentration metrics (Gini, top-1%) can still rise; also increases runtime." />
             <input type="range" min="100" max="3000" step="100" bind:value={params.numAgents} on:change={run} />
           </label>
           <label>
             Years simulated: <span class="val">{params.years}</span>
+            <Tip text="Simulation horizon in years. Longer runs give concentration more time to compound — expect Gini and top-1% share to climb further before frictions can offset them." />
             <input type="range" min="5" max="30" step="1" bind:value={params.years} on:change={run} />
           </label>
           <label>
             Trades / year (economy-wide): <span class="val">{params.tradesPerYear}</span>
+            <Tip text="Aggregate pairwise trades per year across the whole economy. Higher turnover accelerates wealth reshuffling — yard-sale converges to monopoly faster; buy-and-hold accumulates faster." />
             <input type="range" min="200" max="32000" step="200" bind:value={params.tradesPerYear} on:change={run} />
           </label>
           <label>
             Monte Carlo runs: <span class="val">{params.monteCarloRuns}</span>
+            <Tip text="Independent random seeds averaged into median and percentile bands. More runs narrow the bands (less sampling noise) but take longer; does not change the underlying dynamics." />
             <input type="range" min="5" max="200" step="5" bind:value={params.monteCarloRuns} on:change={run} />
           </label>
         </section>
@@ -125,10 +133,12 @@
           <h2>Yard-sale mechanics</h2>
           <label>
             Wager fraction: <span class="val">{params.wagerFraction.toFixed(2)}</span>
+            <Tip text="Fraction of the poorer agent's wealth staked each yard-sale trade. Larger wagers move more wealth per flip, so inequality rises faster when the mechanism blend is toward yard-sale." />
             <input type="range" min="0.01" max="0.5" step="0.01" bind:value={params.wagerFraction} on:change={run} />
           </label>
           <label>
             Rich-win bias: <span class="val">{params.richWinBias.toFixed(2)}</span>
+            <Tip text="How much the wealthier agent is favored to win each coin flip (0 = fair). Positive bias speeds concentration by systematically transferring from poor to rich." />
             <input type="range" min="0" max="0.3" step="0.01" bind:value={params.richWinBias} on:change={run} />
           </label>
         </section>
@@ -137,10 +147,12 @@
           <h2>Buy-and-hold mechanics</h2>
           <label>
             Acquisition size (&times; mean wealth): <span class="val">{params.buyHoldUnitFraction.toFixed(3)}</span>
+            <Tip text="Size of each buy-and-hold acquisition as a fraction of mean wealth. Larger units mean each preferential purchase moves more wealth to the chosen buyer, accelerating concentration." />
             <input type="range" min="0.001" max="0.05" step="0.001" bind:value={params.buyHoldUnitFraction} on:change={run} />
           </label>
           <label>
             Preferential attachment exponent: <span class="val">{params.preferentialAttachment.toFixed(2)}</span>
+            <Tip text="Buyer selection weight ∝ wealth^exponent. 0 = equal chance for all; 1 = proportional to wealth; higher values strongly favor the rich. Raises top-end concentration under buy-and-hold." />
             <input type="range" min="0" max="3" step="0.1" bind:value={params.preferentialAttachment} on:change={run} />
           </label>
         </section>
@@ -149,18 +161,22 @@
           <h2>Frictions</h2>
           <label>
             Spending rate (redistributed): <span class="val">{(params.spendingRate * 100).toFixed(1)}%/yr</span>
+            <Tip text="Each year, this fraction of every agent's wealth is spent and redistributed equally to everyone else. A mild equalizer — higher values slow or reverse concentration." />
             <input type="range" min="0" max="0.2" step="0.005" bind:value={params.spendingRate} on:change={run} />
           </label>
           <label>
             Lost-key probability: <span class="val">{(params.lostKeyProb * 100).toFixed(1)}%/yr</span>
+            <Tip text="Chance per agent per year of permanently losing keys (wealth removed from the system). Deflationary, not redistributive — can raise inequality among remaining holders." />
             <input type="range" min="0" max="0.05" step="0.001" bind:value={params.lostKeyProb} on:change={run} />
           </label>
           <label>
             Inheritance-split probability: <span class="val">{(params.inheritanceRate * 100).toFixed(1)}%/yr</span>
+            <Tip text="Chance per agent per year that their wealth splits among new heir-agents. A strong equalizing force — higher rates keep Gini lower by breaking up large fortunes." />
             <input type="range" min="0" max="0.08" step="0.001" bind:value={params.inheritanceRate} on:change={run} />
           </label>
           <label>
             Heirs per split: <span class="val">{params.heirCount}</span>
+            <Tip text="How many new agents receive equal shares when an inheritance split occurs. More heirs dilute each fortune further and strengthen the equalizing effect." />
             <input type="range" min="1" max="5" step="1" bind:value={params.heirCount} on:change={run} />
           </label>
         </section>
@@ -169,10 +185,12 @@
           <h2>Redistribution (UBI-style, independent of BTC)</h2>
           <label>
             Redistribution tax rate: <span class="val">{(params.redistributionTaxRate * 100).toFixed(1)}%/yr</span>
+            <Tip text="Annual tax on wealth above the threshold, split equally among all agents (UBI-style). Independent of monetary regime. Higher rates strongly compress inequality." />
             <input type="range" min="0" max="0.15" step="0.005" bind:value={params.redistributionTaxRate} on:change={run} />
           </label>
           <label>
             Tax threshold (&times; mean wealth): <span class="val">{params.redistributionThresholdMult.toFixed(1)}&times;</span>
+            <Tip text="Only wealth above this multiple of mean wealth is taxed. Lower thresholds tax more agents and redistribute more; higher thresholds target only the very rich." />
             <input type="range" min="1" max="10" step="0.5" bind:value={params.redistributionThresholdMult} on:change={run} />
           </label>
         </section>
@@ -181,14 +199,17 @@
           <h2>Money &amp; credit (fiat-side strength)</h2>
           <label>
             Fiat money growth (Cantillon effect): <span class="val">{(params.fiatMoneyGrowthRate * 100).toFixed(1)}%/yr</span>
+            <Tip text="At full fiat strength, annual money injection to above-median holders (Cantillon: new money reaches asset owners first). Scales down as regime → bitcoin. Raises inequality under fiat-leaning regimes." />
             <input type="range" min="0" max="0.1" step="0.002" bind:value={params.fiatMoneyGrowthRate} on:change={run} />
           </label>
           <label>
             Credit leverage — fiat-side max: <span class="val">{params.creditLeverage.toFixed(2)}&times;</span>
+            <Tip text="Max extra wager multiplier for above-median holders under pure fiat. Lets the rich stake more than their raw wealth in yard-sale trades, amplifying concentration when regime leans fiat." />
             <input type="range" min="0" max="2" step="0.05" bind:value={params.creditLeverage} on:change={run} />
           </label>
           <label>
             Credit leverage — bitcoin-side floor: <span class="val">{params.creditLeverageFloor.toFixed(2)}&times;</span>
+            <Tip text="Minimum credit leverage that remains even under pure bitcoin. Lending shrinks but does not vanish — higher floor means more residual amplification of rich agents' wagers." />
             <input type="range" min="0" max="1" step="0.02" bind:value={params.creditLeverageFloor} on:change={run} />
           </label>
           <p class="hint">
@@ -201,14 +222,17 @@
           <h2>New entrants</h2>
           <label>
             New entrants / year: <span class="val">{params.entrantsPerYear}</span>
+            <Tip text="New agents joining each year with fresh capital. Adds population and can dilute incumbent cohort shares — watch the cohort chart to see whether later entrants stay relevant." />
             <input type="range" min="0" max="100" step="1" bind:value={params.entrantsPerYear} on:change={run} />
           </label>
           <label>
             Entrant capital (&times; initial mean wealth): <span class="val">{params.entrantCapitalMult.toFixed(1)}&times;</span>
+            <Tip text="Each entrant's fiat capital as a multiple of initial mean wealth. Richer entrants buy more units at entry and can slow incumbent dominance; poorer ones are diluted faster by price appreciation." />
             <input type="range" min="0.1" max="5" step="0.1" bind:value={params.entrantCapitalMult} on:change={run} />
           </label>
           <label>
             Price appreciation: <span class="val">{(params.priceAppreciationRate * 100).toFixed(1)}%/yr</span>
+            <Tip text="Annual asset-price growth. Entrants convert fixed fiat capital at the current price, so higher appreciation means later cohorts buy fewer units and capture less wealth share over time." />
             <input type="range" min="0" max="0.3" step="0.01" bind:value={params.priceAppreciationRate} on:change={run} />
           </label>
         </section>
@@ -271,6 +295,7 @@
           <h2>Sweep setup</h2>
           <label>
             Parameter to sweep
+            <Tip text="Which Simulation-tab parameter to vary across discrete points while holding all other sliders fixed." />
             <select bind:value={sweepParam}>
               <option value="tradesPerYear">Trades / year</option>
               <option value="numAgents">Number of agents</option>
@@ -279,6 +304,7 @@
           </label>
           <label>
             Threshold metric
+            <Tip text="Inequality metric watched for the first crossing of your threshold — Gini (overall inequality) or top-1% wealth share." />
             <select bind:value={sweepMetric}>
               <option value="gini">Gini coefficient</option>
               <option value="top1Share">Top 1% share</option>
@@ -286,10 +312,12 @@
           </label>
           <label>
             Threshold value: <span class="val">{sweepThreshold.toFixed(2)}</span>
+            <Tip text="Target level the metric must reach. The chart reports median years until first crossing; higher thresholds usually take longer (or may never be reached within the horizon)." />
             <input type="range" min="0.3" max="0.99" step="0.01" bind:value={sweepThreshold} />
           </label>
           <label>
             Runs per point: <span class="val">{sweepRunsPerPoint}</span>
+            <Tip text="Monte Carlo runs at each sweep point. More runs stabilize the median years-to-threshold estimate but increase runtime." />
             <input type="range" min="5" max="50" step="5" bind:value={sweepRunsPerPoint} />
           </label>
           <p class="hint">
@@ -455,6 +483,7 @@
     background: #17171c;
     border-radius: 10px;
     padding: 12px 14px;
+    overflow: visible;
   }
   .controls h2 {
     font-size: 12px;
