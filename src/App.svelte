@@ -244,6 +244,7 @@
         {#if result}
           <BandChart
             title="Gini coefficient over time (median + 10–90th pct band)"
+            tip="Overall inequality from 0 (everyone equal) to 1 (one agent holds everything). Solid line = median across Monte Carlo runs; shaded band = 10th–90th percentile. Rising curves mean concentration is compounding under your current settings."
             years={result.years}
             p10={result.gini.p10}
             p50={result.gini.p50}
@@ -253,6 +254,7 @@
           />
           <BandChart
             title="Top 1% share of total wealth"
+            tip="Fraction of total wealth held by the richest 1% of agents. A more top-heavy view than Gini — useful for seeing extreme concentration. Band shows run-to-run uncertainty."
             years={result.years}
             p10={result.top1.p10}
             p50={result.top1.p50}
@@ -263,6 +265,7 @@
           />
           <BandChart
             title="Effective number of holders (1 / HHI)"
+            tip="Inverse Herfindahl–Hirschman index: how many equal-sized holders would match the observed concentration. Starts near the population size and falls toward 1 as wealth monopolizes. Falling = fewer agents matter."
             years={result.years}
             p10={result.effectiveHolders.p10}
             p50={result.effectiveHolders.p50}
@@ -272,6 +275,7 @@
           />
           <BandChart
             title="Cohort share of total wealth over time (dashed, by entry year)"
+            tip="Each dashed line is the share of total wealth held by agents who entered in a given year (founding cohort vs later entrants). Shows whether later cohorts stay relevant or get diluted by price appreciation and incumbent advantage."
             years={result.years}
             p10={result.top10.p10}
             p50={result.top10.p50}
@@ -333,6 +337,7 @@
         {#if sweepResult}
           <SweepChart
             title={sweepTitle(sweepMetric, sweepThreshold)}
+            tip="Median simulated years until the chosen metric first hits your threshold, at each value of the swept parameter. Lower means concentration arrives faster. Dots at the top of the plot mean the threshold was never reached within the horizon."
             points={sweepResult}
             xLabel={sweepConfig[sweepParam].label}
             horizon={params.years}

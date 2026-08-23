@@ -7,6 +7,7 @@
   export let p50: number[] = []
   export let p90: number[] = []
   export let title = ''
+  export let tip = ''
   export let color = '#f7931a'
   export let yMax: number | null = null
   export let yFormat: (v: number) => string = (v) => v.toFixed(2)
@@ -88,7 +89,7 @@
   $: years, p10, p50, p90, extraSeries, draw()
 </script>
 
-<ChartFrame {title}>
+<ChartFrame {title} {tip}>
   <canvas bind:this={canvasEl} width={W} height={H}></canvas>
   <ChartLegend items={extraSeries} />
 </ChartFrame>

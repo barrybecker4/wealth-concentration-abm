@@ -5,6 +5,7 @@
   export let points: SweepPoint[] = []
   export let xLabel = ''
   export let title = ''
+  export let tip = ''
   export let color = '#f7931a'
   export let horizon = 30
 
@@ -80,7 +81,7 @@
   $: points, draw()
 </script>
 
-<ChartFrame {title}>
+<ChartFrame {title} {tip}>
   <canvas bind:this={canvasEl} width={W} height={H}></canvas>
   <div class="note">Dots at the top = threshold not reached within the {horizon}-year horizon.</div>
 </ChartFrame>
