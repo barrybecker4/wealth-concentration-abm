@@ -523,6 +523,7 @@
     line-height: 1.6;
     font-size: 13px;
     color: #cfcfd6;
+    text-align: left;
   }
   .method h2 {
     font-size: 16px;
