@@ -1,7 +1,8 @@
 <script lang="ts">
   import ChartFrame from './ChartFrame.svelte'
+  import type { SweepPoint } from '../sim'
 
-  export let points: { paramValue: number; medianYearsToThreshold: number | null }[] = []
+  export let points: SweepPoint[] = []
   export let xLabel = ''
   export let title = ''
   export let color = '#f7931a'
