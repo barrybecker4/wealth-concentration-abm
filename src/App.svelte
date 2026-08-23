@@ -138,8 +138,8 @@
   {#if tab === 'sim'}
     <div class="layout">
       <div class="controls">
-        <section>
-          <h2>Core sliders</h2>
+        <details class="panel" open>
+          <summary>Core sliders</summary>
           <label>
             Mechanism: <span class="val">{mechanismLabel(params.mechanismBlend)}</span>
             <Tip text="Blend between trading mechanisms. Yard-sale: pairwise wagers that tend toward monopoly even with fair odds. Buy-and-hold: one-way accumulation via preferential attachment. Higher values concentrate wealth through rich buyers acquiring more often." />
@@ -157,10 +157,10 @@
             <Tip text="Annual return injected only to the top wealth decile (automation/capital returns). Orthogonal to the monetary regime — raises Gini and top-1% share regardless of fiat vs bitcoin." />
             <input type="range" min="0" max="0.15" step="0.005" bind:value={params.aiInequalityRate} on:change={run} />
           </label>
-        </section>
+        </details>
 
-        <section>
-          <h2>Population &amp; time</h2>
+        <details class="panel">
+          <summary>Population &amp; time</summary>
           <label>
             Agents: <span class="val">{params.numAgents}</span>
             <Tip text="Starting population size. More agents smooths noise and slows monopoly in absolute counts, but concentration metrics (Gini, top-1%) can still rise; also increases runtime." />
@@ -181,10 +181,10 @@
             <Tip text="Independent random seeds averaged into median and percentile bands. More runs narrow the bands (less sampling noise) but take longer; does not change the underlying dynamics." />
             <input type="range" min="5" max="200" step="5" bind:value={params.monteCarloRuns} on:change={run} />
           </label>
-        </section>
+        </details>
 
-        <section>
-          <h2>Yard-sale mechanics</h2>
+        <details class="panel">
+          <summary>Yard-sale mechanics</summary>
           <label>
             Wager fraction: <span class="val">{params.wagerFraction.toFixed(2)}</span>
             <Tip text="Fraction of the poorer agent's wealth staked each yard-sale trade. Larger wagers move more wealth per flip, so inequality rises faster when the mechanism blend is toward yard-sale." />
@@ -195,10 +195,10 @@
             <Tip text="How much the wealthier agent is favored to win each coin flip (0 = fair). Positive bias speeds concentration by systematically transferring from poor to rich." />
             <input type="range" min="0" max="0.3" step="0.01" bind:value={params.richWinBias} on:change={run} />
           </label>
-        </section>
+        </details>
 
-        <section>
-          <h2>Buy-and-hold mechanics</h2>
+        <details class="panel">
+          <summary>Buy-and-hold mechanics</summary>
           <label>
             Acquisition size (&times; mean wealth): <span class="val">{params.buyHoldUnitFraction.toFixed(3)}</span>
             <Tip text="Size of each buy-and-hold acquisition as a fraction of mean wealth. Larger units mean each preferential purchase moves more wealth to the chosen buyer, accelerating concentration." />
@@ -209,10 +209,10 @@
             <Tip text="Buyer selection weight ∝ wealth^exponent. 0 = equal chance for all; 1 = proportional to wealth; higher values strongly favor the rich. Raises top-end concentration under buy-and-hold." />
             <input type="range" min="0" max="3" step="0.1" bind:value={params.preferentialAttachment} on:change={run} />
           </label>
-        </section>
+        </details>
 
-        <section>
-          <h2>Frictions</h2>
+        <details class="panel">
+          <summary>Frictions</summary>
           <label>
             Spending rate (redistributed): <span class="val">{(params.spendingRate * 100).toFixed(1)}%/yr</span>
             <Tip text="Each year, this fraction of every agent's wealth is spent and redistributed equally to everyone else. A mild equalizer — higher values slow or reverse concentration." />
@@ -233,10 +233,10 @@
             <Tip text="How many new agents receive equal shares when an inheritance split occurs. More heirs dilute each fortune further and strengthen the equalizing effect." />
             <input type="range" min="1" max="5" step="1" bind:value={params.heirCount} on:change={run} />
           </label>
-        </section>
+        </details>
 
-        <section>
-          <h2>Redistribution (UBI-style, independent of BTC)</h2>
+        <details class="panel">
+          <summary>Redistribution (UBI-style, independent of BTC)</summary>
           <label>
             Redistribution tax rate: <span class="val">{(params.redistributionTaxRate * 100).toFixed(1)}%/yr</span>
             <Tip text="Annual tax on wealth above the threshold, split equally among all agents (UBI-style). Independent of monetary regime. Higher rates strongly compress inequality." />
@@ -247,10 +247,10 @@
             <Tip text="Only wealth above this multiple of mean wealth is taxed. Lower thresholds tax more agents and redistribute more; higher thresholds target only the very rich." />
             <input type="range" min="1" max="10" step="0.5" bind:value={params.redistributionThresholdMult} on:change={run} />
           </label>
-        </section>
+        </details>
 
-        <section>
-          <h2>Money &amp; credit (fiat-side strength)</h2>
+        <details class="panel">
+          <summary>Money &amp; credit (fiat-side strength)</summary>
           <label>
             Fiat money growth (Cantillon effect): <span class="val">{(params.fiatMoneyGrowthRate * 100).toFixed(1)}%/yr</span>
             <Tip text="At full fiat strength, annual money injection to above-median holders (Cantillon: new money reaches asset owners first). Scales down as regime → bitcoin. Raises inequality under fiat-leaning regimes." />
@@ -270,10 +270,10 @@
             Lending doesn't disappear on a bitcoin standard, it shrinks — smaller amounts, shorter durations. The
             floor sets how much leverage remains available even at monetary regime = 1.
           </p>
-        </section>
+        </details>
 
-        <section>
-          <h2>New entrants</h2>
+        <details class="panel">
+          <summary>New entrants</summary>
           <label>
             New entrants / year: <span class="val">{params.entrantsPerYear}</span>
             <Tip text="New agents joining each year with fresh capital. Adds population and can dilute incumbent cohort shares — watch the cohort chart to see whether later entrants stay relevant." />
@@ -289,18 +289,20 @@
             <Tip text="Annual asset-price growth. Entrants convert fixed fiat capital at the current price, so higher appreciation means later cohorts buy fewer units and capture less wealth share over time." />
             <input type="range" min="0" max="0.3" step="0.01" bind:value={params.priceAppreciationRate} on:change={run} />
           </label>
-        </section>
+        </details>
 
-        <button class="run-btn" on:click={run} disabled={running}>{running ? 'Running…' : 'Re-run Monte Carlo'}</button>
-        {#if running}
-          <div class="progress">
-            <div class="progress-track">
-              <div class="progress-bar" style="width: {progress * 100}%"></div>
+        <div class="run-area">
+          <button class="run-btn" on:click={run} disabled={running}>{running ? 'Running…' : 'Re-run Monte Carlo'}</button>
+          {#if running}
+            <div class="progress">
+              <div class="progress-track">
+                <div class="progress-bar" style="width: {progress * 100}%"></div>
+              </div>
+              <span class="progress-pct">{Math.round(progress * 100)}%</span>
+              <button type="button" class="cancel-btn" on:click={cancelRun}>Cancel</button>
             </div>
-            <span class="progress-pct">{Math.round(progress * 100)}%</span>
-            <button type="button" class="cancel-btn" on:click={cancelRun}>Cancel</button>
-          </div>
-        {/if}
+          {/if}
+        </div>
       </div>
 
       <div class="charts">
@@ -358,8 +360,8 @@
   {:else if tab === 'sensitivity'}
     <div class="layout">
       <div class="controls">
-        <section>
-          <h2>Sweep setup</h2>
+        <details class="panel" open>
+          <summary>Sweep setup</summary>
           <label>
             Parameter to sweep
             <Tip text="Which Simulation-tab parameter to vary across discrete points while holding all other sliders fixed." />
@@ -391,6 +393,8 @@
             Sweeps hold all other sliders (from the Simulation tab) fixed at their current values, and report the
             median simulated year at which the chosen metric first crosses your threshold.
           </p>
+        </details>
+        <div class="run-area">
           <button class="run-btn" on:click={runSweep} disabled={sweepRunning}>
             {sweepRunning ? 'Running…' : 'Run sensitivity sweep'}
           </button>
@@ -403,7 +407,7 @@
               <button type="button" class="cancel-btn" on:click={cancelSweep}>Cancel</button>
             </div>
           {/if}
-        </section>
+        </div>
       </div>
       <div class="charts">
         {#if sweepResult}
@@ -554,26 +558,72 @@
   .controls {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 8px;
   }
-  .controls section {
+  .controls .panel {
     background: #17171c;
     border-radius: 10px;
-    padding: 12px 14px;
+    padding: 0;
     overflow: visible;
   }
-  .controls h2 {
+  .controls .panel summary {
     font-size: 12px;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: #7a7a84;
-    margin: 0 0 10px;
+    padding: 10px 14px;
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    user-select: none;
+  }
+  .controls .panel summary::-webkit-details-marker {
+    display: none;
+  }
+  .controls .panel summary::before {
+    content: '';
+    width: 0;
+    height: 0;
+    border-left: 5px solid #7a7a84;
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    transition: transform 0.12s ease;
+    flex-shrink: 0;
+  }
+  .controls .panel[open] > summary::before {
+    transform: rotate(90deg);
+  }
+  .controls .panel summary:hover {
+    color: #cfcfd6;
+  }
+  .controls .panel summary:hover::before {
+    border-left-color: #cfcfd6;
+  }
+  .controls .panel[open] > summary {
+    margin-bottom: 2px;
+  }
+  .controls .panel > :not(summary) {
+    margin-left: 14px;
+    margin-right: 14px;
+  }
+  .controls .panel > :not(summary):last-child {
+    margin-bottom: 12px;
+  }
+  .run-area {
+    position: sticky;
+    bottom: 0;
+    padding: 10px 0 4px;
+    background: linear-gradient(to bottom, transparent, #0e0e11 12px);
+    z-index: 5;
   }
   label {
     display: block;
     font-size: 12px;
     color: #cfcfd6;
     margin-bottom: 10px;
+    text-align: left;
   }
   .val {
     color: #f7931a;
