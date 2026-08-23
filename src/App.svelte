@@ -7,16 +7,41 @@
   let params: SimParams = defaultParams()
   let result: AggregatedResult | null = null
   let running = false
+  let progress = 0
+  let mcAbort: AbortController | null = null
   let tab: 'sim' | 'sensitivity' | 'method' = 'sim'
 
   const cohortColors = ['#f7931a', '#4dd0e1', '#ba68c8', '#81c784', '#ffd54f', '#e57373', '#90a4ae']
 
-  function run() {
+  function isAbortError(err: unknown): boolean {
+    return err instanceof DOMException && err.name === 'AbortError'
+  }
+
+  async function run() {
+    mcAbort?.abort()
+    const ac = new AbortController()
+    mcAbort = ac
     running = true
-    setTimeout(() => {
-      result = runMonteCarlo(params)
-      running = false
-    }, 10)
+    progress = 0
+    try {
+      result = await runMonteCarlo(params, {
+        signal: ac.signal,
+        onProgress: (frac) => {
+          progress = frac
+        },
+      })
+    } catch (err) {
+      if (!isAbortError(err)) throw err
+    } finally {
+      if (mcAbort === ac) {
+        running = false
+        mcAbort = null
+      }
+    }
+  }
+
+  function cancelRun() {
+    mcAbort?.abort()
   }
 
   run()
@@ -28,6 +53,8 @@
   let sweepRunsPerPoint = 20
   let sweepResult: SweepPoint[] | null = null
   let sweepRunning = false
+  let sweepProgress = 0
+  let sweepAbort: AbortController | null = null
 
   const sweepConfig = {
     tradesPerYear: { label: 'Trades / year (economy-wide)', values: [500, 1000, 2000, 4000, 8000, 16000, 32000] },
@@ -35,13 +62,40 @@
     wagerFraction: { label: 'Wager fraction (yard-sale)', values: [0.02, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4] },
   }
 
-  function runSweep() {
+  async function runSweep() {
+    sweepAbort?.abort()
+    const ac = new AbortController()
+    sweepAbort = ac
     sweepRunning = true
-    setTimeout(() => {
+    sweepProgress = 0
+    try {
       const cfg = sweepConfig[sweepParam]
-      sweepResult = runSensitivitySweep(params, sweepParam, cfg.values, sweepMetric, sweepThreshold, sweepRunsPerPoint)
-      sweepRunning = false
-    }, 10)
+      sweepResult = await runSensitivitySweep(
+        params,
+        sweepParam,
+        cfg.values,
+        sweepMetric,
+        sweepThreshold,
+        sweepRunsPerPoint,
+        {
+          signal: ac.signal,
+          onProgress: (frac) => {
+            sweepProgress = frac
+          },
+        }
+      )
+    } catch (err) {
+      if (!isAbortError(err)) throw err
+    } finally {
+      if (sweepAbort === ac) {
+        sweepRunning = false
+        sweepAbort = null
+      }
+    }
+  }
+
+  function cancelSweep() {
+    sweepAbort?.abort()
   }
 
   $: cohortEntries = result
@@ -238,6 +292,15 @@
         </section>
 
         <button class="run-btn" on:click={run} disabled={running}>{running ? 'Running…' : 'Re-run Monte Carlo'}</button>
+        {#if running}
+          <div class="progress">
+            <div class="progress-track">
+              <div class="progress-bar" style="width: {progress * 100}%"></div>
+            </div>
+            <span class="progress-pct">{Math.round(progress * 100)}%</span>
+            <button type="button" class="cancel-btn" on:click={cancelRun}>Cancel</button>
+          </div>
+        {/if}
       </div>
 
       <div class="charts">
@@ -331,6 +394,15 @@
           <button class="run-btn" on:click={runSweep} disabled={sweepRunning}>
             {sweepRunning ? 'Running…' : 'Run sensitivity sweep'}
           </button>
+          {#if sweepRunning}
+            <div class="progress">
+              <div class="progress-track">
+                <div class="progress-bar" style="width: {sweepProgress * 100}%"></div>
+              </div>
+              <span class="progress-pct">{Math.round(sweepProgress * 100)}%</span>
+              <button type="button" class="cancel-btn" on:click={cancelSweep}>Cancel</button>
+            </div>
+          {/if}
         </section>
       </div>
       <div class="charts">
@@ -541,6 +613,44 @@
   .run-btn:disabled {
     opacity: 0.6;
     cursor: default;
+  }
+  .progress {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .progress-track {
+    flex: 1;
+    height: 8px;
+    border-radius: 4px;
+    background: #2a2a30;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    background: #f7931a;
+    border-radius: 4px;
+    transition: width 0.1s linear;
+  }
+  .progress-pct {
+    font-size: 11px;
+    color: #9a9aa4;
+    min-width: 2.5em;
+    text-align: right;
+  }
+  .cancel-btn {
+    background: transparent;
+    border: 1px solid #5a5a64;
+    color: #cfcfd6;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .cancel-btn:hover {
+    border-color: #e57373;
+    color: #e57373;
   }
   .charts {
     display: flex;

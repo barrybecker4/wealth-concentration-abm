@@ -39,7 +39,7 @@ describe('yearsToThreshold', () => {
 })
 
 describe('runSensitivitySweep', () => {
-  it('returns a point per value and uses shared percentile median', () => {
+  it('returns a point per value and uses shared percentile median', async () => {
     const base = {
       ...defaultParams(),
       numAgents: 12,
@@ -49,7 +49,7 @@ describe('runSensitivitySweep', () => {
       seed: 3,
     }
     const values = [10, 50]
-    const points = runSensitivitySweep(base, 'tradesPerYear', values, 'gini', 0.5, 4)
+    const points = await runSensitivitySweep(base, 'tradesPerYear', values, 'gini', 0.5, 4)
     expect(points).toHaveLength(2)
     expect(points.map((p) => p.paramValue)).toEqual(values)
     for (const p of points) {
@@ -64,5 +64,44 @@ describe('runSensitivitySweep', () => {
     // idx = round((p/100) * (n-1))
     expect(percentile([1, 2, 3, 4, 5], 50)).toBe(3)
     expect(percentile([1, 2, 3, 4], 50)).toBe(3)
+  })
+
+  it('reports monotonic progress ending at 1', async () => {
+    const fracs: number[] = []
+    const base = {
+      ...defaultParams(),
+      numAgents: 10,
+      years: 2,
+      tradesPerYear: 20,
+      entrantsPerYear: 0,
+      seed: 4,
+    }
+    await runSensitivitySweep(base, 'wagerFraction', [0.05, 0.1], 'gini', 0.5, 3, {
+      onProgress: (frac) => fracs.push(frac),
+    })
+    expect(fracs).toHaveLength(6)
+    expect(fracs[fracs.length - 1]).toBe(1)
+    for (let i = 1; i < fracs.length; i++) {
+      expect(fracs[i]).toBeGreaterThan(fracs[i - 1])
+    }
+  })
+
+  it('rejects with AbortError when signal aborts mid-run', async () => {
+    const ac = new AbortController()
+    const base = {
+      ...defaultParams(),
+      numAgents: 10,
+      years: 2,
+      tradesPerYear: 20,
+      entrantsPerYear: 0,
+      seed: 6,
+    }
+    const promise = runSensitivitySweep(base, 'wagerFraction', [0.05, 0.1, 0.2], 'gini', 0.5, 4, {
+      signal: ac.signal,
+      onProgress: () => {
+        ac.abort()
+      },
+    })
+    await expect(promise).rejects.toMatchObject({ name: 'AbortError' })
   })
 })

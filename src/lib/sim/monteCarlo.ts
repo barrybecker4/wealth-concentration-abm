@@ -1,3 +1,4 @@
+import { throwIfAborted, yieldToUi, type RunOptions } from './async'
 import { percentile } from './metrics'
 import { mulberry32 } from './rng'
 import { runSingleSimulation } from './run'
@@ -26,7 +27,7 @@ function metricAt(snap: YearSnapshot, key: 'gini' | 'top1Share' | 'top10Share' |
   return snap[key]
 }
 
-export function runMonteCarlo(params: SimParams, onProgress?: (frac: number) => void): AggregatedResult {
+export async function runMonteCarlo(params: SimParams, options?: RunOptions): Promise<AggregatedResult> {
   if (params.monteCarloRuns < 1) {
     return {
       years: [],
@@ -39,11 +40,15 @@ export function runMonteCarlo(params: SimParams, onProgress?: (frac: number) => 
     }
   }
 
+  throwIfAborted(options?.signal)
+
   const rand = mulberry32(params.seed)
   const runs: RunResult[] = []
   for (let r = 0; r < params.monteCarloRuns; r++) {
+    throwIfAborted(options?.signal)
     runs.push(runSingleSimulation(params, rand))
-    if (onProgress) onProgress((r + 1) / params.monteCarloRuns)
+    options?.onProgress?.((r + 1) / params.monteCarloRuns)
+    await yieldToUi()
   }
 
   const years = runs[0].snapshots.map((s) => s.year)
