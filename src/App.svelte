@@ -320,6 +320,7 @@
             p90={result.gini.p90}
             yMax={1}
             yFormat={(v) => v.toFixed(2)}
+            mainLabel="Gini"
           />
           <BandChart
             title="Top 1% and 10% share of total wealth"
@@ -345,6 +346,7 @@
             p90={result.effectiveHolders.p90}
             yFormat={(v) => v.toFixed(0)}
             color="#4dd0e1"
+            mainLabel="Effective holders"
           />
           <BandChart
             title="Cohort share of total wealth over time (dashed, by entry year)"

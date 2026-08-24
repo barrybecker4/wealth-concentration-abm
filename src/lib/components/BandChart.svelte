@@ -15,6 +15,11 @@
   export let extraSeries: { label: string; values: number[]; color: string; dashed?: boolean }[] = []
 
   let canvasEl: HTMLCanvasElement
+  let hoverIdx: number | null = null
+  let tipX = 0
+  let tipY = 0
+  let tipFlip = false
+
   const W = 560
   const H = 260
   const padL = 46
@@ -24,6 +29,10 @@
 
   function seriesVisible(c: string) {
     return c !== 'transparent' && c !== 'rgba(0,0,0,0)' && c !== '#00000000'
+  }
+
+  function xScale(i: number) {
+    return padL + (i / Math.max(1, years.length - 1)) * (W - padL - padR)
   }
 
   function draw() {
@@ -36,8 +45,6 @@
     const maxVal = yMax ?? Math.max(0.001, ...allVals) * 1.1
     const minVal = 0
     const showMain = seriesVisible(color)
-
-    const xScale = (i: number) => padL + (i / Math.max(1, years.length - 1)) * (W - padL - padR)
     const yScale = (v: number) => H - padB - ((v - minVal) / (maxVal - minVal || 1)) * (H - padT - padB)
 
     // grid + axis labels
@@ -97,17 +104,180 @@
       ctx.stroke()
       ctx.setLineDash([])
     }
+
+    if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < years.length) {
+      const hx = xScale(hoverIdx)
+      ctx.beginPath()
+      ctx.moveTo(hx, padT)
+      ctx.lineTo(hx, H - padB)
+      ctx.strokeStyle = 'rgba(220, 220, 230, 0.35)'
+      ctx.lineWidth = 1
+      ctx.setLineDash([3, 3])
+      ctx.stroke()
+      ctx.setLineDash([])
+
+      if (showMain && p50.length === years.length) {
+        drawDot(ctx, hx, yScale(p50[hoverIdx]), color)
+      }
+      for (const s of extraSeries) {
+        if (hoverIdx < s.values.length) drawDot(ctx, hx, yScale(s.values[hoverIdx]), s.color)
+      }
+    }
   }
 
+  function drawDot(ctx: CanvasRenderingContext2D, x: number, y: number, fill: string) {
+    ctx.beginPath()
+    ctx.arc(x, y, 3.5, 0, Math.PI * 2)
+    ctx.fillStyle = fill
+    ctx.fill()
+    ctx.strokeStyle = '#1a1a1f'
+    ctx.lineWidth = 1.5
+    ctx.stroke()
+  }
+
+  function onMove(e: MouseEvent) {
+    if (!canvasEl || years.length === 0) {
+      hoverIdx = null
+      return
+    }
+    const rect = canvasEl.getBoundingClientRect()
+    const x = ((e.clientX - rect.left) / rect.width) * W
+    if (x < padL || x > W - padR) {
+      hoverIdx = null
+      return
+    }
+    const t = (x - padL) / (W - padL - padR || 1)
+    hoverIdx = Math.max(0, Math.min(years.length - 1, Math.round(t * (years.length - 1))))
+    tipX = e.clientX - rect.left
+    tipY = e.clientY - rect.top
+    tipFlip = tipX > rect.width * 0.62
+  }
+
+  function onLeave() {
+    hoverIdx = null
+  }
+
+  $: showMain = seriesVisible(color)
   $: legendItems =
-    mainLabel && seriesVisible(color)
+    mainLabel && showMain && extraSeries.length > 0
       ? [{ label: mainLabel, color }, ...extraSeries]
       : extraSeries
 
-  $: years, p10, p50, p90, extraSeries, color, yMax, canvasEl, draw()
+  $: tipRows =
+    hoverIdx === null
+      ? []
+      : [
+          ...(showMain && p50[hoverIdx] !== undefined
+            ? [
+                {
+                  label: mainLabel || 'Median',
+                  color,
+                  value: yFormat(p50[hoverIdx]),
+                  sub:
+                    p10[hoverIdx] !== undefined && p90[hoverIdx] !== undefined
+                      ? `10–90: ${yFormat(p10[hoverIdx])} – ${yFormat(p90[hoverIdx])}`
+                      : '',
+                },
+              ]
+            : []),
+          ...extraSeries
+            .filter((s) => s.values[hoverIdx!] !== undefined)
+            .map((s) => ({
+              label: s.label,
+              color: s.color,
+              value: yFormat(s.values[hoverIdx!]),
+              sub: '',
+            })),
+        ]
+
+  $: years, p10, p50, p90, extraSeries, color, yMax, canvasEl, hoverIdx, draw()
 </script>
 
 <ChartFrame {title} {tip}>
-  <canvas bind:this={canvasEl} width={W} height={H}></canvas>
+  <div class="chart-area">
+    <canvas
+      bind:this={canvasEl}
+      width={W}
+      height={H}
+      on:mousemove={onMove}
+      on:mouseleave={onLeave}
+    ></canvas>
+    {#if hoverIdx !== null && tipRows.length > 0}
+      <div
+        class="hover-tip"
+        class:flip={tipFlip}
+        style="left: {tipX}px; top: {tipY}px"
+      >
+        <div class="hover-x">Year {years[hoverIdx]}</div>
+        {#each tipRows as row}
+          <div class="hover-row">
+            <span class="swatch" style="background:{row.color}"></span>
+            <span class="hover-label">{row.label}</span>
+            <span class="hover-val">{row.value}</span>
+          </div>
+          {#if row.sub}
+            <div class="hover-sub">{row.sub}</div>
+          {/if}
+        {/each}
+      </div>
+    {/if}
+  </div>
   <ChartLegend items={legendItems} />
 </ChartFrame>
+
+<style>
+  .chart-area {
+    position: relative;
+  }
+  .chart-area :global(canvas) {
+    cursor: crosshair;
+  }
+  .hover-tip {
+    position: absolute;
+    pointer-events: none;
+    z-index: 10;
+    min-width: 120px;
+    padding: 7px 9px;
+    border-radius: 7px;
+    background: #1c1c22;
+    border: 1px solid #3a3a44;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    color: #d4d4dc;
+    font-size: 11px;
+    line-height: 1.35;
+    transform: translate(14px, -50%);
+  }
+  .hover-tip.flip {
+    transform: translate(calc(-100% - 14px), -50%);
+  }
+  .hover-x {
+    font-weight: 600;
+    color: #f0f0f4;
+    margin-bottom: 4px;
+  }
+  .hover-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .swatch {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .hover-label {
+    flex: 1;
+    color: #9a9aa4;
+  }
+  .hover-val {
+    font-variant-numeric: tabular-nums;
+    color: #e8e8ec;
+    font-weight: 600;
+  }
+  .hover-sub {
+    margin: 1px 0 3px 14px;
+    font-size: 10px;
+    color: #7a7a84;
+  }
+</style>
