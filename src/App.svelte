@@ -436,7 +436,7 @@
         {#if sweepResult}
           <SweepChart
             title={sweepTitle(sweepMetric, sweepThreshold)}
-            tip="Median simulated years until the chosen metric first hits your threshold, at each value of the swept parameter. Lower means concentration arrives faster. Dots at the top of the plot mean the threshold was never reached within the horizon."
+            tip="Median simulated years until the chosen metric first hits your threshold, at each value of the swept parameter. Lower means concentration arrives faster. Gray dots just above the horizon mean the threshold was never reached within that window (and are not connected by the line)."
             points={sweepResult}
             xLabel={sweepConfig[sweepParam].label}
             horizon={params.years}

@@ -18,9 +18,47 @@
   const W = 560
   const H = 220
   const padL = 46
-  const padR = 12
+  const padR = 18
   const padT = 16
   const padB = 32
+  /** Extra headroom above horizon so "not reached" dots sit just above the top tick. */
+  const yHeadroom = 1.1
+
+  function formatParam(v: number): string {
+    if (Number.isInteger(v) || Math.abs(v - Math.round(v)) < 1e-9) {
+      const n = Math.round(v)
+      return Math.abs(n) >= 1000 ? n.toLocaleString('en-US') : String(n)
+    }
+    const s = v.toFixed(2)
+    return s.replace(/\.?0+$/, '') || '0'
+  }
+
+  function xAt(i: number) {
+    return padL + (i / Math.max(1, points.length - 1)) * (W - padL - padR)
+  }
+
+  function yScale(v: number) {
+    const yCeiling = horizon * yHeadroom
+    return H - padB - (v / yCeiling) * (H - padT - padB)
+  }
+
+  function pointY(p: SweepPoint) {
+    // Just above the horizon grid line (not at the canvas top).
+    return p.medianYearsToThreshold === null ? horizon * 1.045 : p.medianYearsToThreshold
+  }
+
+  function pickXTicks(): number[] {
+    if (points.length === 0) return []
+    if (points.length <= 7) return points.map((_, i) => i)
+
+    const maxTicks = 6
+    const idxs: number[] = [0]
+    for (let t = 1; t < maxTicks - 1; t++) {
+      idxs.push(Math.round((t / (maxTicks - 1)) * (points.length - 1)))
+    }
+    idxs.push(points.length - 1)
+    return [...new Set(idxs)]
+  }
 
   function draw() {
     if (!canvasEl || points.length === 0) return
@@ -28,19 +66,13 @@
     if (!ctx) return
     ctx.clearRect(0, 0, W, H)
 
-    const xs = points.map((p) => p.paramValue)
-    const xMin = Math.min(...xs)
-    const xMax = Math.max(...xs)
-    const yMax = horizon
-
-    const xScale = (v: number) => padL + ((v - xMin) / (xMax - xMin || 1)) * (W - padL - padR)
-    const yScale = (v: number) => H - padB - (v / yMax) * (H - padT - padB)
-
     ctx.strokeStyle = 'rgba(120,120,130,0.15)'
     ctx.fillStyle = 'rgba(120,120,130,0.8)'
     ctx.font = '10px system-ui, sans-serif'
+    ctx.textAlign = 'left'
+    ctx.lineWidth = 1
     for (let g = 0; g <= 4; g++) {
-      const v = (yMax / 4) * g
+      const v = (horizon / 4) * g
       const y = yScale(v)
       ctx.beginPath()
       ctx.moveTo(padL, y)
@@ -48,22 +80,33 @@
       ctx.stroke()
       ctx.fillText(v.toFixed(0), 2, y + 3)
     }
-    for (let i = 0; i < points.length; i++) {
-      if (i % Math.ceil(points.length / 6) !== 0 && i !== points.length - 1) continue
-      const x = xScale(points[i].paramValue)
-      ctx.fillText(points[i].paramValue.toFixed(2), x - 10, H - 16)
-    }
-    ctx.fillText(xLabel, W / 2 - 20, H - 2)
 
+    const tickIdxs = pickXTicks()
+    for (let t = 0; t < tickIdxs.length; t++) {
+      const i = tickIdxs[t]
+      const x = xAt(i)
+      const label = formatParam(points[i].paramValue)
+      ctx.textAlign = t === 0 ? 'left' : t === tickIdxs.length - 1 ? 'right' : 'center'
+      ctx.fillText(label, x, H - 16)
+    }
+    ctx.textAlign = 'center'
+    ctx.fillText(xLabel, (padL + W - padR) / 2, H - 2)
+    ctx.textAlign = 'left'
+
+    // Connect only consecutive reached points — skip / break on nulls.
     ctx.beginPath()
-    let started = false
-    for (const p of points) {
-      const y = p.medianYearsToThreshold === null ? yMax : p.medianYearsToThreshold
-      const x = xScale(p.paramValue)
-      const yy = yScale(y)
-      if (!started) {
+    let penDown = false
+    for (let i = 0; i < points.length; i++) {
+      const p = points[i]
+      if (p.medianYearsToThreshold === null) {
+        penDown = false
+        continue
+      }
+      const x = xAt(i)
+      const yy = yScale(p.medianYearsToThreshold)
+      if (!penDown) {
         ctx.moveTo(x, yy)
-        started = true
+        penDown = true
       } else {
         ctx.lineTo(x, yy)
       }
@@ -72,20 +115,21 @@
     ctx.lineWidth = 2
     ctx.stroke()
 
-    for (const p of points) {
-      const y = p.medianYearsToThreshold === null ? yMax : p.medianYearsToThreshold
-      const x = xScale(p.paramValue)
-      const yy = yScale(y)
+    for (let i = 0; i < points.length; i++) {
+      const p = points[i]
+      const x = xAt(i)
+      const yy = yScale(pointY(p))
+      const missed = p.medianYearsToThreshold === null
       ctx.beginPath()
-      ctx.arc(x, yy, p.medianYearsToThreshold === null ? 2 : 3.5, 0, Math.PI * 2)
-      ctx.fillStyle = p.medianYearsToThreshold === null ? 'rgba(120,120,130,0.6)' : color
+      ctx.arc(x, yy, missed ? 2.5 : 3.5, 0, Math.PI * 2)
+      ctx.fillStyle = missed ? 'rgba(120,120,130,0.7)' : color
       ctx.fill()
     }
 
     if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < points.length) {
       const p = points[hoverIdx]
-      const hx = xScale(p.paramValue)
-      const hy = yScale(p.medianYearsToThreshold === null ? yMax : p.medianYearsToThreshold)
+      const hx = xAt(hoverIdx)
+      const hy = yScale(pointY(p))
       ctx.beginPath()
       ctx.moveTo(hx, padT)
       ctx.lineTo(hx, H - padB)
@@ -116,21 +160,9 @@
       return
     }
 
-    const xs = points.map((p) => p.paramValue)
-    const xMin = Math.min(...xs)
-    const xMax = Math.max(...xs)
-    const xVal = xMin + ((x - padL) / (W - padL - padR || 1)) * (xMax - xMin)
-
-    let best = 0
-    let bestDist = Infinity
-    for (let i = 0; i < points.length; i++) {
-      const d = Math.abs(points[i].paramValue - xVal)
-      if (d < bestDist) {
-        bestDist = d
-        best = i
-      }
-    }
-    hoverIdx = best
+    const t = (x - padL) / (W - padL - padR || 1)
+    const idx = Math.round(t * (points.length - 1))
+    hoverIdx = Math.max(0, Math.min(points.length - 1, idx))
     tipX = e.clientX - rect.left
     tipY = e.clientY - rect.top
     tipFlip = tipX > rect.width * 0.62
@@ -159,7 +191,7 @@
         class:flip={tipFlip}
         style="left: {tipX}px; top: {tipY}px"
       >
-        <div class="hover-x">{xLabel}: {hoverPoint.paramValue}</div>
+        <div class="hover-x">{xLabel}: {formatParam(hoverPoint.paramValue)}</div>
         <div class="hover-row">
           <span class="swatch" style="background:{hoverPoint.medianYearsToThreshold === null ? '#7a7a84' : color}"></span>
           <span class="hover-label">Years to threshold</span>
@@ -172,7 +204,9 @@
       </div>
     {/if}
   </div>
-  <div class="note">Dots at the top = threshold not reached within the {horizon}-year horizon.</div>
+  <div class="note">
+    Gray dots just above {horizon} = threshold not reached within the {horizon}-year horizon.
+  </div>
 </ChartFrame>
 
 <style>
