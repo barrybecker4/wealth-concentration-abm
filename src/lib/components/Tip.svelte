@@ -1,7 +1,7 @@
 <script lang="ts">
   export let text: string
-  /** Prefer "bottom" for chart titles so the bubble stays on-screen. */
-  export let placement: 'right' | 'bottom' = 'right'
+  /** Prefer "bottom" so the bubble stays inside scroll panels. */
+  export let placement: 'right' | 'bottom' = 'bottom'
 
   function keepFocus(e: MouseEvent) {
     e.preventDefault()

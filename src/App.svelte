@@ -140,6 +140,7 @@
   {#if tab === 'sim'}
     <div class="layout">
       <div class="controls">
+        <div class="controls-scroll">
         <details class="panel" open>
           <summary>Core sliders</summary>
           <label>
@@ -292,6 +293,7 @@
             <input type="range" min="0" max="0.3" step="0.01" bind:value={params.priceAppreciationRate} on:change={run} />
           </label>
         </details>
+        </div>
 
         <div class="run-area">
           <button class="run-btn" on:click={run} disabled={running}>{running ? 'Running…' : 'Re-run Monte Carlo'}</button>
@@ -311,7 +313,7 @@
         {#if result}
           <BandChart
             title="Gini coefficient over time (median + 10–90th pct band)"
-            tip="Overall inequality from 0 (everyone equal) to 1 (one agent holds everything). Solid line = median across Monte Carlo runs; shaded band = 10th–90th percentile. Rising curves mean concentration is compounding under your current settings."
+            tip="Overall inequality from 0 (everyone equal) to 1 (one agent holds everything). Solid line = median across Monte Carlo runs; gray band = 10th–90th percentile. Rising curves mean concentration is compounding under your current settings."
             years={result.years}
             p10={result.gini.p10}
             p50={result.gini.p50}
@@ -320,8 +322,8 @@
             yFormat={(v) => v.toFixed(2)}
           />
           <BandChart
-            title="Top 1% share of total wealth"
-            tip="Fraction of total wealth held by the richest 1% of agents. A more top-heavy view than Gini — useful for seeing extreme concentration. Band shows run-to-run uncertainty."
+            title="Top 1% and 10% share of total wealth"
+            tip="Fraction of total wealth held by the richest 1% (solid, with gray 10–90 band) and richest 10% (second line). A more top-heavy view than Gini — useful for seeing extreme concentration."
             years={result.years}
             p10={result.top1.p10}
             p50={result.top1.p50}
@@ -329,6 +331,10 @@
             yMax={1}
             yFormat={(v) => (v * 100).toFixed(0) + '%'}
             color="#e57373"
+            mainLabel="Top 1%"
+            extraSeries={[
+              { label: 'Top 10%', values: result.top10.p50, color: '#ffb74d', dashed: false },
+            ]}
           />
           <BandChart
             title="Effective number of holders (1 / HHI)"
@@ -362,6 +368,7 @@
   {:else if tab === 'sensitivity'}
     <div class="layout">
       <div class="controls">
+        <div class="controls-scroll">
         <details class="panel" open>
           <summary>Sweep setup</summary>
           <label>
@@ -396,6 +403,7 @@
             median simulated year at which the chosen metric first crosses your threshold.
           </p>
         </details>
+        </div>
         <div class="run-area">
           <button class="run-btn" on:click={runSweep} disabled={sweepRunning}>
             {sweepRunning ? 'Running…' : 'Run sensitivity sweep'}
@@ -507,16 +515,43 @@
 </main>
 
 <style>
+  :global(html),
+  :global(body) {
+    height: 100%;
+    overflow: hidden;
+  }
   :global(body) {
     margin: 0;
     background: #0e0e11;
     color: #e8e8ec;
     font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   }
+  :global(#app) {
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    border: none;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+  }
   main {
     max-width: 1200px;
+    width: 100%;
     margin: 0 auto;
-    padding: 20px 16px 60px;
+    padding: 20px 16px 12px;
+    box-sizing: border-box;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    flex-shrink: 0;
   }
   header h1 {
     font-size: 22px;
@@ -530,6 +565,7 @@
     gap: 4px;
     margin-bottom: 16px;
     border-bottom: 1px solid #2a2a30;
+    flex-shrink: 0;
   }
   .tabs button {
     background: none;
@@ -548,16 +584,32 @@
     display: grid;
     grid-template-columns: 300px 1fr;
     gap: 20px;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
   }
   @media (max-width: 900px) {
     .layout {
       grid-template-columns: 1fr;
+      grid-template-rows: minmax(220px, 40%) 1fr;
     }
   }
   .controls {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .controls-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 4px;
   }
   .controls .panel {
     background: #17171c;
@@ -611,8 +663,7 @@
     margin-bottom: 12px;
   }
   .run-area {
-    position: sticky;
-    bottom: 0;
+    flex-shrink: 0;
     padding: 10px 0 4px;
     background: linear-gradient(to bottom, transparent, #0e0e11 12px);
     z-index: 5;
@@ -705,6 +756,10 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding-right: 4px;
   }
   .hint {
     font-size: 11px;
@@ -717,6 +772,10 @@
     font-size: 13px;
     color: #cfcfd6;
     text-align: left;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
   }
   .method h2 {
     font-size: 16px;
