@@ -1,16 +1,107 @@
 <script lang="ts">
+  import { tick } from 'svelte'
+
   export let text: string
-  /** Prefer "bottom" so the bubble stays inside scroll panels. */
+  /** "bottom" under the icon; "right" to the side (falls back to bottom if it won't fit). */
   export let placement: 'right' | 'bottom' = 'bottom'
+
+  let tipEl: HTMLSpanElement
+  let bubbleEl: HTMLSpanElement
+  let open = false
+  let place: 'bottom' | 'right' | 'top' = 'bottom'
+  let left = 0
+  let top = 0
+  let arrowLeft = 0
+  let posGen = 0
 
   function keepFocus(e: MouseEvent) {
     e.preventDefault()
   }
+
+  async function positionBubble() {
+    if (!tipEl || !bubbleEl) return
+    const btn = tipEl.querySelector('.tip-btn') as HTMLElement | null
+    if (!btn) return
+
+    const id = ++posGen
+    const pad = 8
+    const gap = 8
+    const btnRect = btn.getBoundingClientRect()
+    const vw = window.innerWidth
+    const vh = window.innerHeight
+    const maxW = Math.min(280, vw - pad * 2)
+
+    open = true
+    place = placement === 'right' ? 'right' : 'bottom'
+    left = -9999
+    top = -9999
+    await tick()
+    if (id !== posGen) return
+
+    bubbleEl.style.maxWidth = `${maxW}px`
+    const bw = bubbleEl.offsetWidth
+    const bh = bubbleEl.offsetHeight
+
+    let nextPlace: 'bottom' | 'right' | 'top' = placement === 'right' ? 'right' : 'bottom'
+    if (nextPlace === 'right' && btnRect.right + gap + bw > vw - pad) {
+      nextPlace = 'bottom'
+    }
+    if (nextPlace === 'bottom' && btnRect.bottom + gap + bh > vh - pad && btnRect.top - gap - bh >= pad) {
+      nextPlace = 'top'
+    }
+
+    let x = 0
+    let y = 0
+    if (nextPlace === 'right') {
+      x = btnRect.right + gap
+      y = btnRect.top + btnRect.height / 2 - bh / 2
+    } else if (nextPlace === 'top') {
+      x = btnRect.left + btnRect.width / 2 - bw / 2
+      y = btnRect.top - gap - bh
+    } else {
+      x = btnRect.left + btnRect.width / 2 - bw / 2
+      y = btnRect.bottom + gap
+    }
+
+    x = Math.min(Math.max(pad, x), vw - pad - bw)
+    y = Math.min(Math.max(pad, y), vh - pad - bh)
+
+    const anchorX = btnRect.left + btnRect.width / 2 - x
+    arrowLeft = Math.min(Math.max(12, anchorX), Math.max(12, bw - 12))
+    place = nextPlace
+    left = x
+    top = y
+  }
+
+  function onLeave() {
+    posGen++
+    open = false
+  }
 </script>
 
-<span class="tip" class:bottom={placement === 'bottom'}>
-  <button type="button" class="tip-btn" aria-label="More info" tabindex="0" on:click={keepFocus} on:mousedown={keepFocus}>?</button>
-  <span class="tip-bubble" role="tooltip">{text}</span>
+<span
+  class="tip"
+  bind:this={tipEl}
+  on:mouseenter={positionBubble}
+  on:focusin={positionBubble}
+  on:mouseleave={onLeave}
+  on:focusout={onLeave}
+>
+  <button type="button" class="tip-btn" aria-label="More info" tabindex="0" on:click={keepFocus} on:mousedown={keepFocus}
+    >?</button
+  >
+  <span
+    class="tip-bubble"
+    class:open
+    class:place-bottom={place === 'bottom'}
+    class:place-top={place === 'top'}
+    class:place-right={place === 'right'}
+    role="tooltip"
+    bind:this={bubbleEl}
+    style="left: {left}px; top: {top}px; --arrow-left: {arrowLeft}px"
+  >
+    {text}
+  </span>
 </span>
 
 <style>
@@ -43,9 +134,9 @@
     outline: none;
   }
   .tip-bubble {
-    position: absolute;
+    position: fixed;
     width: max-content;
-    max-width: 280px;
+    max-width: min(280px, calc(100vw - 16px));
     padding: 8px 10px;
     border-radius: 8px;
     background: #1c1c22;
@@ -58,79 +149,39 @@
     text-align: left;
     text-transform: none;
     letter-spacing: normal;
-    z-index: 50;
+    z-index: 1000;
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
     transition:
       opacity 0.12s ease,
-      transform 0.12s ease,
       visibility 0.12s;
   }
-  .tip:not(.bottom) .tip-bubble {
-    left: calc(100% + 8px);
-    top: 50%;
-    transform: translateY(-50%) translateX(-4px);
+  .tip-bubble.open {
+    opacity: 1;
+    visibility: visible;
   }
-  .tip:not(.bottom) .tip-bubble::before {
+  .tip-bubble::before {
     content: '';
     position: absolute;
+    border: 5px solid transparent;
+  }
+  .tip-bubble.place-bottom::before {
+    left: var(--arrow-left, 50%);
+    bottom: 100%;
+    transform: translateX(-50%);
+    border-bottom-color: #3a3a44;
+  }
+  .tip-bubble.place-top::before {
+    left: var(--arrow-left, 50%);
+    top: 100%;
+    transform: translateX(-50%);
+    border-top-color: #3a3a44;
+  }
+  .tip-bubble.place-right::before {
     right: 100%;
     top: 50%;
     transform: translateY(-50%);
-    border: 5px solid transparent;
     border-right-color: #3a3a44;
-  }
-  .tip:not(.bottom):hover .tip-bubble,
-  .tip:not(.bottom):focus-within .tip-bubble {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(-50%) translateX(0);
-  }
-  .tip.bottom .tip-bubble {
-    left: 50%;
-    top: calc(100% + 8px);
-    transform: translateX(-50%) translateY(-4px);
-  }
-  .tip.bottom .tip-bubble::before {
-    content: '';
-    position: absolute;
-    left: 50%;
-    bottom: 100%;
-    transform: translateX(-50%);
-    border: 5px solid transparent;
-    border-bottom-color: #3a3a44;
-  }
-  .tip.bottom:hover .tip-bubble,
-  .tip.bottom:focus-within .tip-bubble {
-    opacity: 1;
-    visibility: visible;
-    transform: translateX(-50%) translateY(0);
-  }
-  .tip:hover,
-  .tip:focus-within {
-    z-index: 60;
-  }
-  @media (max-width: 900px) {
-    .tip:not(.bottom) .tip-bubble {
-      left: 50%;
-      right: auto;
-      top: auto;
-      bottom: calc(100% + 8px);
-      transform: translateX(-50%) translateY(4px);
-      max-width: min(280px, 70vw);
-    }
-    .tip:not(.bottom) .tip-bubble::before {
-      right: auto;
-      left: 50%;
-      top: 100%;
-      transform: translateX(-50%);
-      border: 5px solid transparent;
-      border-top-color: #3a3a44;
-    }
-    .tip:not(.bottom):hover .tip-bubble,
-    .tip:not(.bottom):focus-within .tip-bubble {
-      transform: translateX(-50%) translateY(0);
-    }
   }
 </style>
