@@ -242,14 +242,25 @@
           <summary>Redistribution (UBI-style, independent of BTC)</summary>
           <label>
             Redistribution tax rate: <span class="val">{(params.redistributionTaxRate * 100).toFixed(1)}%/yr</span>
-            <Tip text="Annual tax on wealth above the threshold, split equally among all agents (UBI-style). Independent of monetary regime. Higher rates strongly compress inequality." />
-            <input type="range" min="0" max="0.15" step="0.005" bind:value={params.redistributionTaxRate} on:change={run} />
+            <Tip text="Annual tax on wealth above the threshold, split equally among all agents (UBI-style). Independent of monetary regime. At ~1–2× mean this strongly compresses inequality; at high multiples few agents are taxed." />
+            <input type="range" min="0" max="0.5" step="0.01" bind:value={params.redistributionTaxRate} on:change={run} />
           </label>
-          <label>
+          <label class:disabled={params.redistributionTaxRate <= 0}>
             Tax threshold (&times; mean wealth): <span class="val">{params.redistributionThresholdMult.toFixed(1)}&times;</span>
-            <Tip text="Only wealth above this multiple of mean wealth is taxed. Lower thresholds tax more agents and redistribute more; higher thresholds target only the very rich." />
-            <input type="range" min="1" max="10" step="0.5" bind:value={params.redistributionThresholdMult} on:change={run} />
+            <Tip text="Only wealth above this multiple of mean wealth is taxed. Has no effect while tax rate is 0. Lower thresholds tax more agents; values ≳3–5× often tax almost nobody in short runs." />
+            <input
+              type="range"
+              min="1"
+              max="5"
+              step="0.1"
+              disabled={params.redistributionTaxRate <= 0}
+              bind:value={params.redistributionThresholdMult}
+              on:change={run}
+            />
           </label>
+          {#if params.redistributionTaxRate <= 0}
+            <p class="hint">Raise the tax rate above 0% to enable the threshold and see redistribution.</p>
+          {/if}
         </details>
 
         <details class="panel">
@@ -496,7 +507,7 @@
         <li><strong>Spending</strong> is redistributed equally to all other agents (money re-entering the economy) — a mild equalizing force.</li>
         <li><strong>Lost keys</strong> are stochastic and permanently removed from the system — deflationary, not redistributive.</li>
         <li><strong>Inheritance</strong> splits an agent's wealth across N new heir-agents — a strong equalizing force at realistic rates.</li>
-        <li><strong>Redistribution tax</strong> is your explicit UBI lever — skims wealth above a threshold and splits it equally among everyone, independent of the monetary regime slider, so you can test UBI's effect with or without bitcoin.</li>
+        <li><strong>Redistribution tax</strong> is your explicit UBI lever — skims wealth above a multiple of mean wealth and splits it equally among everyone, independent of the monetary regime slider. The threshold only matters when the tax rate is above zero; very high multiples often tax almost nobody in short runs.</li>
       </ul>
       <h3>New entrants &amp; price</h3>
       <p>
@@ -677,6 +688,9 @@
     margin-bottom: 10px;
     text-align: left;
   }
+  label.disabled {
+    opacity: 0.45;
+  }
   .val {
     color: #f7931a;
     font-weight: 600;
@@ -685,6 +699,9 @@
     width: 100%;
     margin-top: 4px;
     accent-color: #f7931a;
+  }
+  input[type='range']:disabled {
+    cursor: not-allowed;
   }
   select {
     width: 100%;

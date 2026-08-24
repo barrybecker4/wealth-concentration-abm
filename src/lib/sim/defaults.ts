@@ -22,7 +22,9 @@ export function defaultParams(): SimParams {
     heirCount: 2,
 
     redistributionTaxRate: 0,
-    redistributionThresholdMult: 3,
+    // 1.5× mean: high enough to spare the middle, low enough that a non-zero tax
+    // actually bites under default horizons (3×+ often taxes nobody / almost nobody).
+    redistributionThresholdMult: 1.5,
 
     fiatMoneyGrowthRate: 0.03,
     creditLeverage: 0.5,
