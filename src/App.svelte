@@ -122,11 +122,13 @@
 
 <main>
   <header>
-    <h1>Wealth Concentration ABM</h1>
-    <p class="subtitle">
-      Blended yard-sale &harr; buy-and-hold trading, blended fiat &harr; bitcoin monetary regime, plus an independent
-      AI-driven-inequality layer.
-    </p>
+    <h1>
+      Bitcoin Wealth Concentration Model
+      <Tip
+        text="Blended yard-sale ↔ buy-and-hold trading, blended fiat ↔ bitcoin monetary regime, plus an independent AI-driven-inequality layer."
+        placement="bottom"
+      />
+    </h1>
   </header>
 
   <nav class="tabs">
@@ -518,13 +520,10 @@
   }
   header h1 {
     font-size: 22px;
-    margin: 0 0 4px;
-  }
-  .subtitle {
-    color: #9a9aa4;
-    font-size: 13px;
     margin: 0 0 16px;
-    max-width: 700px;
+    color: #e8e8ec;
+    letter-spacing: normal;
+    font-weight: 600;
   }
   .tabs {
     display: flex;
