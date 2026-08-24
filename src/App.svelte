@@ -48,8 +48,8 @@
 
   // --- sensitivity tab state ---
   let sweepParam: 'tradesPerYear' | 'numAgents' | 'wagerFraction' = 'tradesPerYear'
-  let sweepMetric: 'gini' | 'top1Share' = 'gini'
-  let sweepThreshold = 0.9
+  let sweepMetric: 'gini' | 'top1Share' | 'top10Share' = 'gini'
+  let sweepThreshold = 0.5
   let sweepRunsPerPoint = 20
   let sweepResult: SweepPoint[] | null = null
   let sweepRunning = false
@@ -116,7 +116,12 @@
     return Math.round((1 - v) * 100) + '% fiat / ' + Math.round(v * 100) + '% bitcoin'
   }
   function sweepTitle(metric: string, threshold: number) {
-    return 'Median years to ' + (metric === 'gini' ? 'Gini' : 'top-1% share') + ' \u2265 ' + threshold
+    const labels: Record<string, string> = {
+      gini: 'Gini',
+      top1Share: 'top-1% share',
+      top10Share: 'top-10% share',
+    }
+    return 'Median years to ' + (labels[metric] ?? metric) + ' \u2265 ' + threshold
   }
 </script>
 
@@ -395,16 +400,17 @@
           </label>
           <label>
             Threshold metric
-            <Tip text="Inequality metric watched for the first crossing of your threshold — Gini (overall inequality) or top-1% wealth share." />
+            <Tip text="Inequality metric watched for the first crossing of your threshold — Gini (overall inequality), top-1% share, or top-10% share. Top-10% rises sooner and is often more informative at short horizons." />
             <select bind:value={sweepMetric}>
               <option value="gini">Gini coefficient</option>
               <option value="top1Share">Top 1% share</option>
+              <option value="top10Share">Top 10% share</option>
             </select>
           </label>
           <label>
             Threshold value: <span class="val">{sweepThreshold.toFixed(2)}</span>
-            <Tip text="Target level the metric must reach. The chart reports median years until first crossing; higher thresholds usually take longer (or may never be reached within the horizon)." />
-            <input type="range" min="0.3" max="0.99" step="0.01" bind:value={sweepThreshold} />
+            <Tip text="Target level the metric must reach. The chart reports median years until first crossing; higher thresholds usually take longer (or may never be reached within the horizon). Top-10% share typically starts near ~0.1 under equal wealth." />
+            <input type="range" min="0.1" max="0.99" step="0.01" bind:value={sweepThreshold} />
           </label>
           <label>
             Runs per point: <span class="val">{sweepRunsPerPoint}</span>

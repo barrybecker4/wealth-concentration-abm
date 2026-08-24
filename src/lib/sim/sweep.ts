@@ -4,7 +4,7 @@ import { mulberry32 } from './rng'
 import { runSingleSimulation } from './run'
 import type { RunResult, SimParams, SweepPoint, SweepableParam, YearSnapshot } from './types'
 
-export type ThresholdMetric = 'gini' | 'top1Share'
+export type ThresholdMetric = 'gini' | 'top1Share' | 'top10Share'
 
 export function yearsToThreshold(
   result: RunResult,
@@ -19,7 +19,9 @@ export function yearsToThreshold(
 }
 
 function metricValue(snap: YearSnapshot, metric: ThresholdMetric): number {
-  return metric === 'gini' ? snap.gini : snap.top1Share
+  if (metric === 'gini') return snap.gini
+  if (metric === 'top1Share') return snap.top1Share
+  return snap.top10Share
 }
 
 export async function runSensitivitySweep(

@@ -36,6 +36,20 @@ describe('yearsToThreshold', () => {
     const result = runSingleSimulation(params, mulberry32(1))
     expect(yearsToThreshold(result, 'gini', 0)).toBe(0)
   })
+
+  it('supports top10Share as a threshold metric', () => {
+    const params = {
+      ...defaultParams(),
+      numAgents: 10,
+      years: 1,
+      tradesPerYear: 0,
+      entrantsPerYear: 0,
+    }
+    const result = runSingleSimulation(params, mulberry32(1))
+    // Equal wealth → top 10% (1 of 10) holds ~0.1
+    expect(yearsToThreshold(result, 'top10Share', 0.1)).toBe(0)
+    expect(yearsToThreshold(result, 'top10Share', 0.99)).toBeNull()
+  })
 })
 
 describe('runSensitivitySweep', () => {
