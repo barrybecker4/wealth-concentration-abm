@@ -30,6 +30,17 @@ All modeling logic lives in `sim.ts` and has no dependency on Svelte —
 it's plain TypeScript, so it's straightforward to unit test or reuse
 in a different UI.
 
+## Live site
+
+https://barrybecker4.github.io/wealth-concentration-abm/
+
+## Publishing
+
+The site is published with GitHub Pages via the **Publish the website**
+workflow (manual only — Actions → "Publish the website" → Run workflow).
+
+One-time setup: Settings → Pages → Source → **GitHub Actions**.
+
 ## Development
 
 ```bash
@@ -40,8 +51,9 @@ npm run check    # svelte-check for type errors
 ```
 
 `vite.config.ts` uses `vite-plugin-singlefile` so `npm run build` inlines
-all JS/CSS into one `dist/index.html` that can be opened directly, with
-no server or asset paths required.
+all JS/CSS into one `dist/index.html`. The Vite `base` is set to
+`/wealth-concentration-abm/` so the built site works on the GitHub Pages
+project URL.
 
 ## Where to extend
 
